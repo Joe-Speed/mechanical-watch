@@ -11,9 +11,9 @@ import lustre/event
 import maths/geometry.{type Point, Point, open_path, smooth, text}
 import maths/projection.{Tall, Wide}
 import watch/parts.{
-  type Part, Balance, BalanceCock, Barrel, Case, CaseBack, CentreWheel, Crystal,
-  Dial, EscapeWheel, FourthWheel, Hands, Mainplate, MotionWork, PalletFork, Stem,
-  ThirdWheel, TrainBridge,
+  type Part, AutomaticBridge, Balance, BalanceCock, Barrel, Case, CaseBack,
+  CentreWheel, Crystal, Dial, EscapeWheel, FourthWheel, Hands, Mainplate,
+  MotionWork, PalletFork, Rotor, Stem, ThirdWheel, TrainBridge, WindingWheels,
 }
 import watch/train
 
@@ -56,7 +56,7 @@ pub fn view(
           attribute("font-size", text(radius *. 1.1)),
           attribute("text-anchor", "middle"),
         ],
-        int.to_string(parts.number(part)),
+        int.to_string(parts.number(part, scene.disassembly.winding)),
       ),
     ],
   )
@@ -68,7 +68,7 @@ pub fn view(
 fn visibility(part: Part, scene: Scene) -> Float {
   let shown = case part {
     Mainplate -> scene.spread
-    _ -> explosion.removed(part, scene.progress)
+    _ -> explosion.removed(part, scene.disassembly)
   }
   shown *. smooth(axis_on_screen(scene).length *. 3.0 -. 0.6)
 }
@@ -87,18 +87,18 @@ fn axis_on_screen(scene: Scene) -> AxisOnScreen {
 
 fn leader_end(part: Part, scene: Scene) -> Point {
   let place = anchor(part)
-  let shift = explosion.sideways(part, scene.progress)
+  let shift = explosion.sideways(part, scene.disassembly)
   projection.project(
     scene.camera,
     Point(place.x +. shift, place.y),
-    explosion.depth(part, scene.progress),
+    explosion.depth(part, scene.disassembly),
   )
 }
 
 /// The circles stand in a row beside the axis. The stem is pulled out sideways,
 /// so its circle is placed below the crown instead.
 fn circle_centre(part: Part, scene: Scene, end: Point) -> Point {
-  let depth = explosion.depth(part, scene.progress)
+  let depth = explosion.depth(part, scene.disassembly)
   let on_axis = projection.project(scene.camera, Point(0.0, 0.0), depth)
   let axis = axis_on_screen(scene)
   let distance = row_distance *. scene.camera.scale
@@ -115,7 +115,8 @@ fn anchor(part: Part) -> Point {
     Crystal -> Point(0.0, -140.0)
     Case -> Point(0.0, -166.0)
     Dial | Mainplate -> Point(0.0, -146.0)
-    Hands -> Point(0.0, 0.0)
+    Hands | Rotor | AutomaticBridge -> Point(0.0, 0.0)
+    WindingWheels -> places.reversing_wheel
     Stem -> Point(184.0, 0.0)
     TrainBridge -> Point(0.0, -144.0)
     MotionWork | CentreWheel -> places.centre

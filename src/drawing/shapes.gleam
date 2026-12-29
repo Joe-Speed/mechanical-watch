@@ -96,6 +96,15 @@ pub fn around(
   shape(2.0 *. pi *. int.to_float(index) /. int.to_float(count))
 }
 
+pub fn moved(piece: Piece(message), by: Float) -> Piece(message) {
+  case piece {
+    Layer(depth:, content:) -> Layer(depth +. by, content)
+    Wall(style:, outline:, from:, to:) ->
+      Wall(style, outline, from +. by, to +. by)
+    Rod(..) -> piece
+  }
+}
+
 pub fn screw(at: Point) -> Element(message) {
   svg.g([], [
     circle("body", at, 5.0),

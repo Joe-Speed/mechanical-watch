@@ -4,6 +4,7 @@ import drawing/shapes.{
 }
 import gleam/list
 import maths/geometry.{type Point, Point, closed_path, polar}
+import watch/parts.{type Winding, Automatic, Manual}
 
 pub fn case_back() -> List(Piece(message)) {
   slab(Round(origin, 162.0), 4.0, {
@@ -22,10 +23,16 @@ pub fn case_back() -> List(Piece(message)) {
 const case_ring =
   "M168 0 A168 168 0 1 0 -168 0 A168 168 0 1 0 168 0 Z M150 0 A150 150 0 1 0 -150 0 A150 150 0 1 0 150 0 Z"
 
-const case_depth = 92.0
+/// The rotor makes an automatic watch thicker.
+fn case_depth(winding: Winding) -> Float {
+  case winding {
+    Manual -> 92.0
+    Automatic -> 107.0
+  }
+}
 
-pub fn watch_case() -> List(Piece(message)) {
-  let back = 0.0 -. case_depth
+pub fn watch_case(winding: Winding) -> List(Piece(message)) {
+  let back = 0.0 -. case_depth(winding)
   let ring = {
     use <- fixed("case")
     [

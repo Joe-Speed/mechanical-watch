@@ -50,4 +50,14 @@ pub fn gears_that_mesh_share_a_module_test() {
   assert train.fourth_wheel.module == train.escape_pinion.module
   assert train.cannon_pinion.module == train.minute_wheel.module
   assert train.minute_pinion.module == train.hour_wheel.module
+  assert train.rotor_gear.module == train.reversing_wheel.module
+  assert train.reversing_pinion.module == train.ratchet_wheel.module
+}
+
+pub fn both_swings_of_the_rotor_wind_the_mainspring_test() {
+  let at = fn(seconds) { train.motion(seconds) }
+  assert at(0.4).rotor >. at(1.2).rotor
+  assert at(2.0).rotor <. at(2.8).rotor
+  assert at(0.4).ratchet_wheel >. at(1.2).ratchet_wheel
+  assert at(2.0).ratchet_wheel >. at(2.8).ratchet_wheel
 }

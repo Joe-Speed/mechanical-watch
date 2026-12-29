@@ -1,7 +1,16 @@
+import gleam/float
 import gleam/list
+
+pub type Winding {
+  Manual
+  Automatic
+}
 
 pub type Part {
   CaseBack
+  Rotor
+  AutomaticBridge
+  WindingWheels
   Stem
   Crystal
   Case
@@ -20,10 +29,8 @@ pub type Part {
   Mainplate
 }
 
-/// Every part, in the order in which it is removed. The mainplate is last
-/// because the rest of the movement is mounted on it.
-pub const removal_order = [
-  CaseBack,
+/// The mainplate is last because the rest of the movement is mounted on it.
+const after_winding = [
   Stem,
   Crystal,
   Case,
@@ -42,28 +49,43 @@ pub const removal_order = [
   Mainplate,
 ]
 
-/// The mainplate stays where it is, so there is one step fewer than parts.
-pub const steps = 16
+/// An automatic watch has every part of a manual one. The parts that wind it
+/// sit just inside the case back.
+pub fn removal_order(winding: Winding) -> List(Part) {
+  case winding {
+    Manual -> [CaseBack, ..after_winding]
+    Automatic -> [
+      CaseBack,
+      Rotor,
+      AutomaticBridge,
+      WindingWheels,
+      ..after_winding
+    ]
+  }
+}
 
-pub fn number(part: Part) -> Int {
-  case part {
-    CaseBack -> 1
-    Stem -> 2
-    Crystal -> 3
-    Case -> 4
-    Hands -> 5
-    Dial -> 6
-    MotionWork -> 7
-    BalanceCock -> 8
-    Balance -> 9
-    PalletFork -> 10
-    TrainBridge -> 11
-    EscapeWheel -> 12
-    FourthWheel -> 13
-    ThirdWheel -> 14
-    CentreWheel -> 15
-    Barrel -> 16
-    Mainplate -> 17
+/// The mainplate stays where it is, so there is one step fewer than parts.
+pub fn steps(winding: Winding) -> Int {
+  list.length(removal_order(winding)) - 1
+}
+
+pub fn number(part: Part, winding: Winding) -> Int {
+  let before =
+    list.take_while(removal_order(winding), fn(other) { other != part })
+  list.length(before) + 1
+}
+
+pub fn at_step(step: Int, winding: Winding) -> Result(Part, Nil) {
+  list.find(removal_order(winding), fn(part) { number(part, winding) == step })
+}
+
+/// Keeps the same parts removed when the winding changes. The three winding
+/// parts come after the first step.
+pub fn convert_progress(progress: Float, to: Winding) -> Float {
+  case to {
+    Automatic if progress >. 1.0 -> progress +. 3.0
+    Manual if progress >. 1.0 -> float.max(1.0, progress -. 3.0)
+    _ -> progress
   }
 }
 
@@ -79,8 +101,4 @@ pub fn in_gear_train(part: Part) -> Bool {
     | Balance -> True
     _ -> False
   }
-}
-
-pub fn at_step(step: Int) -> Result(Part, Nil) {
-  list.find(removal_order, fn(part) { number(part) == step })
 }

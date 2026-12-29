@@ -1,9 +1,11 @@
 import browser/gestures
 import browser/window
+import drawing/explosion.{Disassembly}
 import drawing/scene
 import drawing/stage
 import gleam/float
 import gleam/int
+import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/result
 import lustre
@@ -20,7 +22,7 @@ import page/footer
 import page/notes
 import page/view_buttons
 import watch/clock.{type Speed, Paused, RealTime}
-import watch/parts.{type Part}
+import watch/parts.{type Part, type Winding, Manual}
 import watch/train
 
 const steps_per_second = 1.8
@@ -39,6 +41,7 @@ const longest_frame = 0.1
 /// and `turned` is how far the reader has turned the watch.
 pub type Model {
   Model(
+    winding: Winding,
     progress: Float,
     destination: Option(Float),
     speed: Speed,
@@ -64,6 +67,7 @@ pub type Message {
   FrameStarted(stamp: Float, local_time: Float)
   SliderMoved(String)
   TravelRequested(Float)
+  WindingChosen(Winding)
   SpeedChosen(Speed)
   TrainOnlyChosen(Bool)
   PartSelected(Part)
@@ -85,6 +89,7 @@ fn init(_: Nil) -> #(Model, Effect(Message)) {
   let reduced_motion = window.prefers_reduced_motion()
   let model =
     Model(
+      winding: Manual,
       progress: 0.0,
       destination: None,
       speed: case reduced_motion {
@@ -149,10 +154,13 @@ fn respond(model: Model, message: Message) -> Model {
     SliderMoved(value) ->
       Model(
         ..model,
-        progress: parse_progress(value) |> result.unwrap(model.progress),
+        progress: parse_progress(value, model.winding)
+          |> result.unwrap(model.progress),
         destination: None,
       )
     TravelRequested(step) -> travel(model, step)
+    WindingChosen(winding) if winding == model.winding -> model
+    WindingChosen(winding) -> change_winding(model, winding)
     SpeedChosen(speed) -> Model(..model, speed:)
     TrainOnlyChosen(train_only) -> Model(..model, train_only:)
     PartSelected(part) -> Model(..model, selected: toggle(model.selected, part))
@@ -217,6 +225,22 @@ fn return(model: Model, start: Return, done: Float) -> Model {
   }
 }
 
+fn change_winding(model: Model, winding: Winding) -> Model {
+  let is_present = list.contains(parts.removal_order(winding), _)
+  Model(
+    ..model,
+    winding:,
+    progress: parts.convert_progress(model.progress, winding),
+    destination: None,
+    selected: option.then(model.selected, fn(part) {
+      case is_present(part) {
+        True -> Some(part)
+        False -> None
+      }
+    }),
+  )
+}
+
 fn toggle(selected: Option(Part), part: Part) -> Option(Part) {
   case selected == Some(part) {
     True -> None
@@ -225,20 +249,20 @@ fn toggle(selected: Option(Part), part: Part) -> Option(Part) {
 }
 
 /// A slider at a whole number reports "3" rather than "3.0", which is an Int.
-fn parse_progress(value: String) -> Result(Float, Nil) {
+fn parse_progress(value: String, winding: Winding) -> Result(Float, Nil) {
   float.parse(value)
   |> result.lazy_or(fn() { int.parse(value) |> result.map(int.to_float) })
-  |> result.map(within_steps)
+  |> result.map(within_steps(_, winding))
 }
 
-fn within_steps(step: Float) -> Float {
-  float.clamp(step, min: 0.0, max: int.to_float(parts.steps))
+fn within_steps(step: Float, winding: Winding) -> Float {
+  float.clamp(step, min: 0.0, max: int.to_float(parts.steps(winding)))
 }
 
 /// Starts the animation towards a step, or jumps there if the reader prefers
 /// reduced motion.
 fn travel(model: Model, step: Float) -> Model {
-  let step = within_steps(step)
+  let step = within_steps(step, model.winding)
   case model.reduced_motion {
     True -> Model(..model, progress: step, destination: None)
     False -> Model(..model, destination: Some(step))
@@ -292,7 +316,7 @@ fn view(model: Model) -> Element(Message) {
   let scene =
     scene.scene(
       model.format,
-      model.progress,
+      Disassembly(model.winding, model.progress),
       train.motion(model.seconds),
       model.turned,
       model.selected,
@@ -302,12 +326,15 @@ fn view(model: Model) -> Element(Message) {
       on_slide: SliderMoved,
       on_travel: TravelRequested,
       on_speed: SpeedChosen,
-      on_train_only: TrainOnlyChosen,
     )
   html.main([class("sheet")], [
     html.h1([], [text("Components of a mechanical watch")]),
     html.div([class("drawing")], [
       stage.view(scene, model.viewport, model.train_only, PartSelected),
+      html.div([class("toolbar")], [
+        controls.winding_switch(model.winding, WindingChosen),
+        controls.train_only(model.train_only, TrainOnlyChosen),
+      ]),
       view_buttons.view(
         model.viewport,
         is_view_changed(model),
@@ -315,8 +342,8 @@ fn view(model: Model) -> Element(Message) {
         ViewReset,
       ),
     ]),
-    controls.view(model.progress, model.speed, model.train_only, events),
-    notes.view(model.selected, PartSelected),
+    controls.view(model.winding, model.progress, model.speed, events),
+    notes.view(model.winding, model.selected, PartSelected),
     footer.view(),
   ])
 }

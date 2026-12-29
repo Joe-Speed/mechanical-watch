@@ -1,6 +1,6 @@
 # Mechanical Watch
 
-An interactive exploded drawing of a hand-wound mechanical watch.
+An interactive exploded drawing of a manual or automatic mechanical watch.
 
 [![Test and deploy](https://github.com/Joe-Speed/mechanical-watch/actions/workflows/pages.yml/badge.svg)](https://github.com/Joe-Speed/mechanical-watch/actions/workflows/pages.yml)
 
@@ -8,7 +8,7 @@ An interactive exploded drawing of a hand-wound mechanical watch.
 
 [![Exploded drawing of a mechanical watch with 17 numbered parts](docs/watch.png)](https://joe-speed.github.io/mechanical-watch/)
 
-The drawing separates the watch into 17 parts in the order in which they are removed, and describes each one. It can be turned to any angle and enlarged. The wheels turn at the correct ratios for a movement of 18,000 beats an hour, and the hands show the local time.
+The drawing separates the watch into its parts in the order in which they are removed, and describes each one. A manual watch has 17 parts. The automatic version adds a rotor, a bridge and the winding wheels. It can be turned to any angle and enlarged. The wheels turn at the correct ratios for a movement of 18,000 beats an hour, and the hands show the local time.
 
 It is written in [Gleam](https://gleam.run) with [Lustre](https://hexdocs.pm/lustre) and drawn in SVG. It does not use a 3D library.
 
@@ -40,7 +40,7 @@ gleam test    # run the tests
 
 ## Accuracy
 
-The gear ratios, the rate of the balance and the action of the escapement are correct. The shapes and spacing are simplified. The keyless works, the click and the pallet bridge are omitted.
+The gear ratios, the rate of the balance and the action of the escapement are correct. The shapes and spacing are simplified. The winding wheels of the automatic version have fewer stages than a real movement. The keyless works, the click and the pallet bridge are omitted.
 
 ## Licence
 

@@ -69,7 +69,9 @@ h2 {
 .stage {
   display: block;
   width: 100%;
-  max-height: 60vh;
+  max-height: 64vh;
+  /* Keeps the separated watch clear of the buttons in the corners. */
+  padding-top: 48px;
   user-select: none;
   touch-action: none;
   cursor: grab;
@@ -268,7 +270,7 @@ button[aria-pressed="true"] {
 
 .controls {
   display: grid;
-  grid-template-columns: auto minmax(180px, 1fr) auto auto;
+  grid-template-columns: auto minmax(180px, 1fr) auto;
   gap: 12px 28px;
   align-items: center;
   padding: 12px 20px;
@@ -276,15 +278,34 @@ button[aria-pressed="true"] {
 
 .buttons,
 .speeds,
+.winding,
 .view-buttons {
   display: flex;
   gap: 6px;
+}
+
+.toolbar {
+  position: absolute;
+  inset: 12px 12px auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.toolbar > * {
+  pointer-events: auto;
 }
 
 .train-only {
   display: flex;
   gap: 8px;
   align-items: center;
+  height: 40px;
+  padding: 0 12px;
+  background: var(--control);
+  border-radius: 4px;
   cursor: pointer;
 }
 
@@ -463,7 +484,7 @@ footer svg {
   }
 
   .stage {
-    height: calc(100svh - 224px);
+    height: calc(100svh - 188px);
     min-height: 300px;
     max-height: none;
   }
@@ -489,12 +510,16 @@ footer svg {
     white-space: normal;
   }
 
-  .slider {
-    flex-basis: auto;
+  .toolbar button,
+  .train-only {
+    gap: 6px;
+    height: 40px;
+    padding: 0 9px;
+    font-size: 0.8125rem;
   }
 
-  .train-only {
-    min-height: 28px;
+  .slider {
+    flex-basis: auto;
   }
 
   .notes {
@@ -508,5 +533,12 @@ footer svg {
 
   .parts button {
     padding-block: 9px;
+  }
+}
+
+/* The two buttons and the checkbox need a line each on the narrowest phones. */
+@media (max-width: 359px) {
+  .stage {
+    padding-top: 96px;
   }
 }

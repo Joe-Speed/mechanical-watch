@@ -4,7 +4,6 @@ import drawing/part as part_drawing
 import drawing/scene.{type Scene}
 import drawing/shapes.{type Piece, Layer, Rod, Wall}
 import drawing/solid
-import gleam/int
 import gleam/list
 import gleam/option.{Some}
 import lustre/attribute.{attribute, class, classes}
@@ -16,6 +15,7 @@ import maths/geometry.{Point, open_path, text}
 import maths/projection
 import maths/rotation.{type Rotation}
 import maths/viewport.{type Viewport}
+import watch/descriptions.{describe}
 import watch/parts.{type Part}
 
 pub fn view(
@@ -26,7 +26,7 @@ pub fn view(
 ) -> Element(message) {
   let from_front = scene.camera.rotation.towards.z >=. 0.0
   let shown =
-    explosion.painting_order(scene.progress, from_front)
+    explosion.painting_order(scene.disassembly, from_front)
     |> list.filter(fn(part) { !train_only || parts.in_gear_train(part) })
 
   svg.svg(
@@ -58,13 +58,14 @@ fn group(
 ) -> Element(message) {
   keyed.namespaced("http://www.w3.org/2000/svg", "g", [], {
     use part <- list.map(shown)
-    #(int.to_string(parts.number(part)), view(part))
+    #(describe(part).name, view(part))
   })
 }
 
 fn axis(scene: Scene) -> Element(message) {
-  let middle = explosion.middle(scene.spread)
-  let reach = explosion.length(scene.spread) /. 2.0 +. 70.0
+  let winding = scene.disassembly.winding
+  let middle = explosion.middle(winding, scene.spread)
+  let reach = explosion.length(winding, scene.spread) /. 2.0 +. 70.0
   let at = projection.project(scene.camera, Point(0.0, 0.0), _)
   svg.path([
     class("axis"),
@@ -79,14 +80,14 @@ fn part_view(
   on_select: fn(Part) -> message,
 ) -> Element(message) {
   let pieces =
-    part_drawing.pieces(part, scene.motion)
+    part_drawing.pieces(part, scene.disassembly.winding, scene.motion)
     |> furthest_first(scene.camera.rotation)
   svg.g(
     [
       classes([
         #("part", True),
         #("selected", scene.selected == Some(part)),
-        #("in-place", explosion.is_in_place(part, scene.progress)),
+        #("in-place", explosion.is_in_place(part, scene.disassembly)),
       ]),
       event.on_click(on_select(part)),
     ],
@@ -116,7 +117,7 @@ fn piece_view(
   scene: Scene,
 ) -> Element(message) {
   let camera = scene.camera
-  let front = explosion.depth(part, scene.progress)
+  let front = explosion.depth(part, scene.disassembly)
   case piece {
     Layer(depth:, content:) ->
       svg.g(
@@ -126,7 +127,7 @@ fn piece_view(
     Wall(style:, outline:, from:, to:) ->
       solid.wall(style, outline, front +. from, front +. to, camera)
     Rod(from:, to:, radius:, grooves:) -> {
-      let shift = explosion.sideways(part, scene.progress)
+      let shift = explosion.sideways(part, scene.disassembly)
       solid.rod(from +. shift, to +. shift, radius, grooves, front, camera)
     }
   }

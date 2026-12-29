@@ -35,6 +35,14 @@ pub const minute_pinion = Gear(teeth: 10, module: 0.96)
 
 pub const hour_wheel = Gear(teeth: 40, module: 0.96)
 
+pub const rotor_gear = Gear(teeth: 16, module: 1.0)
+
+pub const reversing_wheel = Gear(teeth: 48, module: 1.0)
+
+pub const reversing_pinion = Gear(teeth: 10, module: 1.0)
+
+pub const ratchet_wheel = Gear(teeth: 52, module: 1.0)
+
 /// Five beats a second is 18,000 beats an hour.
 pub const beats_per_second = 5.0
 
@@ -47,6 +55,10 @@ pub const balance_radius = 36.0
 const pallet_swing = 0.13
 
 const balance_swing = 3.9
+
+const rotor_swing = 2.2
+
+const seconds_per_rotor_swing = 1.6
 
 const fourth_distance = 72.0
 
@@ -70,6 +82,7 @@ pub type Layout {
     pallet: Point,
     balance: Point,
     minute_wheel: Point,
+    reversing_wheel: Point,
   )
 }
 
@@ -89,6 +102,10 @@ pub type Motion {
     hour_hand: Float,
     minute_hand: Float,
     second_hand: Float,
+    rotor: Float,
+    reversing_wheel: Float,
+    reversing_pinion: Float,
+    ratchet_wheel: Float,
   )
 }
 
@@ -100,15 +117,34 @@ fn spacing(a: Gear, b: Gear) -> Float {
   pitch_radius(a) +. pitch_radius(b)
 }
 
-/// The angle at the centre arbor between the fourth wheel, which is directly
-/// below it, and the third wheel. This is the cosine rule.
+/// The angle between sides `a` and `c` of a triangle, by the cosine rule.
+fn corner(a: Float, b: Float, c: Float) -> Float {
+  let along = { a *. a -. b *. b +. c *. c } /. { 2.0 *. c }
+  let assert Ok(across) = float.square_root(a *. a -. along *. along)
+  angle_of(along, across)
+}
+
+/// The fourth wheel is directly below the centre, and the third wheel has to
+/// mesh with both.
 fn third_direction() -> Float {
-  let a = spacing(centre_wheel, third_pinion)
-  let b = spacing(third_wheel, fourth_pinion)
-  let c = fourth_distance
-  let down = { a *. a -. b *. b +. c *. c } /. { 2.0 *. c }
-  let assert Ok(across) = float.square_root(a *. a -. down *. down)
-  angle_of(across, down)
+  pi
+  /. 2.0
+  -. corner(
+    spacing(centre_wheel, third_pinion),
+    spacing(third_wheel, fourth_pinion),
+    fourth_distance,
+  )
+}
+
+/// The reversing wheel has to mesh with the rotor at the centre and with the
+/// ratchet wheel on the barrel.
+fn reversing_direction() -> Float {
+  barrel_direction
+  +. corner(
+    spacing(rotor_gear, reversing_wheel),
+    spacing(reversing_pinion, ratchet_wheel),
+    spacing(barrel, centre_pinion),
+  )
 }
 
 pub fn layout() -> Layout {
@@ -129,6 +165,11 @@ pub fn layout() -> Layout {
       centre,
       minute_wheel_direction,
       spacing(cannon_pinion, minute_wheel),
+    ),
+    reversing_wheel: polar(
+      centre,
+      reversing_direction(),
+      spacing(rotor_gear, reversing_wheel),
     ),
   )
 }
@@ -208,6 +249,26 @@ pub fn escape_wheel_offset() -> Float {
   escapement_direction +. pi /. 6.0 -. train_angles(0.0).escape
 }
 
+/// `angle` swings to and fro. `travel` is the total distance turned in either
+/// direction, so it only ever grows.
+type Swing {
+  Swing(angle: Float, travel: Float)
+}
+
+fn rotor_swing_at(seconds: Float) -> Swing {
+  let swings = seconds /. seconds_per_rotor_swing
+  let count = float.floor(swings)
+  let along = { 1.0 -. cos(pi *. { swings -. count }) } /. 2.0
+  let from = case int.is_even(float.truncate(count)) {
+    True -> rotor_swing
+    False -> 0.0 -. rotor_swing
+  }
+  Swing(
+    angle: mix(from, 0.0 -. from, along),
+    travel: 2.0 *. rotor_swing *. { count +. along },
+  )
+}
+
 /// The angle of every moving part at a time given in seconds since midnight.
 pub fn motion(seconds: Float) -> Motion {
   let stepped = stepped_seconds(seconds)
@@ -215,6 +276,15 @@ pub fn motion(seconds: Float) -> Motion {
   let TrainAngles(third:, fourth:, escape:) = train_angles(centre)
   let minute_angle =
     driven_angle(centre, cannon_pinion, minute_wheel, minute_wheel_direction)
+  let places = layout()
+  let rotor = rotor_swing_at(seconds)
+  let reversing_pinion_angle =
+    rotor.travel *. pitch_radius(rotor_gear) /. pitch_radius(reversing_wheel)
+  let to_barrel =
+    angle_of(
+      places.barrel.x -. places.reversing_wheel.x,
+      places.barrel.y -. places.reversing_wheel.y,
+    )
   Motion(
     barrel: driven_angle(centre, centre_pinion, barrel, barrel_direction),
     centre:,
@@ -233,5 +303,19 @@ pub fn motion(seconds: Float) -> Motion {
     hour_hand: centre /. 12.0,
     minute_hand: centre,
     second_hand: centre *. 60.0,
+    rotor: rotor.angle,
+    reversing_wheel: driven_angle(
+      rotor.angle,
+      rotor_gear,
+      reversing_wheel,
+      reversing_direction(),
+    ),
+    reversing_pinion: reversing_pinion_angle,
+    ratchet_wheel: driven_angle(
+      reversing_pinion_angle,
+      reversing_pinion,
+      ratchet_wheel,
+      to_barrel,
+    ),
   )
 }

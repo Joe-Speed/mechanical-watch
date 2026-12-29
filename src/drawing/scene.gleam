@@ -1,4 +1,4 @@
-import drawing/explosion
+import drawing/explosion.{type Disassembly}
 import gleam/option.{type Option}
 import maths/geometry.{smooth}
 import maths/projection.{type Camera, type Format}
@@ -11,7 +11,7 @@ import watch/train.{type Motion}
 pub type Scene {
   Scene(
     format: Format,
-    progress: Float,
+    disassembly: Disassembly,
     motion: Motion,
     selected: Option(Part),
     spread: Float,
@@ -22,18 +22,18 @@ pub type Scene {
 /// `turned` is how far the reader has turned the watch by dragging it.
 pub fn scene(
   format: Format,
-  progress: Float,
+  disassembly: Disassembly,
   motion: Motion,
   turned: Rotation,
   selected: Option(Part),
 ) -> Scene {
-  let spread = smooth(progress /. 3.0)
+  let spread = smooth(disassembly.progress /. 3.0)
   let camera =
     projection.camera(
       projection.sheet(format),
       projection.starting_rotation(format, spread) |> rotation.then(turned),
-      explosion.middle(spread),
-      explosion.length(spread),
+      explosion.middle(disassembly.winding, spread),
+      explosion.length(disassembly.winding, spread),
     )
-  Scene(format:, progress:, motion:, selected:, spread:, camera:)
+  Scene(format:, disassembly:, motion:, selected:, spread:, camera:)
 }

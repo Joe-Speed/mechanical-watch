@@ -1,7 +1,7 @@
 import watch/parts.{
-  type Part, Balance, BalanceCock, Barrel, Case, CaseBack, CentreWheel, Crystal,
-  Dial, EscapeWheel, FourthWheel, Hands, Mainplate, MotionWork, PalletFork, Stem,
-  ThirdWheel, TrainBridge,
+  type Part, AutomaticBridge, Balance, BalanceCock, Barrel, Case, CaseBack,
+  CentreWheel, Crystal, Dial, EscapeWheel, FourthWheel, Hands, Mainplate,
+  MotionWork, PalletFork, Rotor, Stem, ThirdWheel, TrainBridge, WindingWheels,
 }
 
 pub type Description {
@@ -15,6 +15,24 @@ pub fn describe(part: Part) -> Description {
         "Case back",
         "The case back closes the rear of the case and protects the movement from dust and moisture.",
         "Case backs are screwed in, pressed in or held by small screws. A watchmaker removes the case back first, because it gives access to the movement.",
+      )
+    Rotor ->
+      Description(
+        "Rotor",
+        "The rotor is a weighted half disc that turns freely about the centre of the watch. It swings as the wrist moves, and this winds the mainspring.",
+        "The rim is made of a dense metal, often a tungsten alloy, so that small movements turn the rotor. A watch that is not worn stops after the mainspring has unwound, which usually takes about two days.",
+      )
+    AutomaticBridge ->
+      Description(
+        "Automatic bridge",
+        "The automatic bridge holds the rotor and the winding wheels.",
+        "It is usually removed as a single unit with the wheels attached. The movement beneath it is almost the same as that of a manual watch.",
+      )
+    WindingWheels ->
+      Description(
+        "Winding wheels",
+        "The winding wheels carry the motion of the rotor to the mainspring.",
+        "The rotor swings in both directions. The reversing wheel turns its pinion in one direction only, so both swings wind the spring. The gears reduce the speed and increase the force. When the spring is full, its outer end slips inside the barrel, which prevents overwinding.",
       )
     Stem ->
       Description(

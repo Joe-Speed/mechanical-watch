@@ -2,21 +2,30 @@ import drawing/casing
 import drawing/escapement
 import drawing/face
 import drawing/movement
+import drawing/self_winding
 import drawing/shapes.{type Piece}
 import watch/parts.{
-  type Part, Balance, BalanceCock, Barrel, Case, CaseBack, CentreWheel, Crystal,
-  Dial, EscapeWheel, FourthWheel, Hands, Mainplate, MotionWork, PalletFork, Stem,
-  ThirdWheel, TrainBridge,
+  type Part, type Winding, AutomaticBridge, Balance, BalanceCock, Barrel, Case,
+  CaseBack, CentreWheel, Crystal, Dial, EscapeWheel, FourthWheel, Hands,
+  Mainplate, MotionWork, PalletFork, Rotor, Stem, ThirdWheel, TrainBridge,
+  WindingWheels,
 }
 import watch/train.{type Motion}
 
-pub fn pieces(part: Part, motion: Motion) -> List(Piece(message)) {
+pub fn pieces(
+  part: Part,
+  winding: Winding,
+  motion: Motion,
+) -> List(Piece(message)) {
   let places = train.layout()
   case part {
     CaseBack -> casing.case_back()
+    Rotor -> self_winding.rotor(motion)
+    AutomaticBridge -> self_winding.automatic_bridge(places)
+    WindingWheels -> self_winding.winding_wheels(places, motion)
     Stem -> casing.stem()
     Crystal -> casing.crystal()
-    Case -> casing.watch_case()
+    Case -> casing.watch_case(winding)
     Hands -> face.hands(places, motion)
     Dial -> face.dial(places)
     MotionWork -> face.motion_work(places, motion)

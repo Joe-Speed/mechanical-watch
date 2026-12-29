@@ -3,16 +3,22 @@ import gleam/int
 import gleam/list
 import maths/geometry.{mix, smooth}
 import watch/parts.{
-  type Part, Balance, BalanceCock, Barrel, Case, CaseBack, CentreWheel, Crystal,
-  Dial, EscapeWheel, FourthWheel, Hands, Mainplate, MotionWork, PalletFork, Stem,
-  ThirdWheel, TrainBridge, number,
+  type Part, type Winding, Automatic, AutomaticBridge, Balance, BalanceCock,
+  Barrel, Case, CaseBack, CentreWheel, Crystal, Dial, EscapeWheel, FourthWheel,
+  Hands, Mainplate, Manual, MotionWork, PalletFork, Rotor, Stem, ThirdWheel,
+  TrainBridge, WindingWheels, number,
 }
 
 const gap = 51.0
 
+/// `progress` is the number of steps completed, which can be a fraction.
+pub type Disassembly {
+  Disassembly(winding: Winding, progress: Float)
+}
+
 /// Places along the axis, counted in gaps from the mainplate. Positive is
 /// towards the reader.
-fn station(part: Part) -> Float {
+fn station(part: Part, winding: Winding) -> Float {
   case part {
     Crystal -> 10.0
     Case -> 8.6
@@ -30,25 +36,36 @@ fn station(part: Part) -> Float {
     PalletFork -> -8.1
     Balance -> -8.9
     BalanceCock -> -9.8
-    CaseBack -> -11.6
+    WindingWheels -> -11.0
+    AutomaticBridge -> -12.0
+    Rotor -> -13.4
+    CaseBack ->
+      case winding {
+        Manual -> -11.6
+        Automatic -> -15.4
+      }
   }
 }
 
-pub fn painting_order(progress: Float, from_front: Bool) -> List(Part) {
+pub fn painting_order(
+  disassembly: Disassembly,
+  from_front: Bool,
+) -> List(Part) {
+  let winding = disassembly.winding
   let order =
-    list.sort(parts.removal_order, fn(a, b) {
-      float.compare(station(a), station(b))
+    list.sort(parts.removal_order(winding), fn(a, b) {
+      float.compare(station(a, winding), station(b, winding))
     })
   case from_front {
     True -> order
-    False -> order |> list.reverse |> case_outside(progress)
+    False -> order |> list.reverse |> case_outside(disassembly)
   }
 }
 
 /// Seen from behind, a case that is still in place surrounds the movement, so
 /// it is painted after everything except the case back.
-fn case_outside(order: List(Part), progress: Float) -> List(Part) {
-  case removed(Case, progress) >. 0.0 {
+fn case_outside(order: List(Part), disassembly: Disassembly) -> List(Part) {
+  case removed(Case, disassembly) >. 0.0 {
     True -> order
     False ->
       order
@@ -59,7 +76,7 @@ fn case_outside(order: List(Part), progress: Float) -> List(Part) {
 
 /// The depth of the front of each part when the watch is assembled. Each pinion
 /// is level with the wheel that drives it.
-fn resting_depth(part: Part) -> Float {
+fn resting_depth(part: Part, winding: Winding) -> Float {
   case part {
     Crystal -> 32.0
     Case -> 28.0
@@ -77,47 +94,66 @@ fn resting_depth(part: Part) -> Float {
     TrainBridge -> -47.0
     Balance -> -48.0
     BalanceCock -> -58.0
-    CaseBack -> -67.0
+    WindingWheels -> -55.0
+    AutomaticBridge -> -63.0
+    Rotor -> -69.0
+    CaseBack ->
+      case winding {
+        Manual -> -67.0
+        Automatic -> -82.0
+      }
   }
 }
 
-/// How far a part has been removed, from 0 to 1, when `progress` steps of the
-/// disassembly are complete.
-pub fn removed(part: Part, progress: Float) -> Float {
-  smooth(progress -. int.to_float(number(part) - 1))
+/// How far a part has been removed, from 0 to 1, at this stage of the
+/// disassembly.
+pub fn removed(part: Part, disassembly: Disassembly) -> Float {
+  let Disassembly(winding:, progress:) = disassembly
+  smooth(progress -. int.to_float(number(part, winding) - 1))
 }
 
 /// Parts in place are drawn see-through. The mainplate becomes solid once the
 /// last part has been removed from it.
-pub fn is_in_place(part: Part, progress: Float) -> Bool {
+pub fn is_in_place(part: Part, disassembly: Disassembly) -> Bool {
   case part {
-    Mainplate -> progress <. int.to_float(parts.steps) -. 0.5
-    _ -> removed(part, progress) <. 0.5
+    Mainplate ->
+      disassembly.progress
+      <. int.to_float(parts.steps(disassembly.winding)) -. 0.5
+    _ -> removed(part, disassembly) <. 0.5
   }
 }
 
-pub fn depth(part: Part, progress: Float) -> Float {
-  mix(resting_depth(part), station(part) *. gap, removed(part, progress))
+pub fn depth(part: Part, disassembly: Disassembly) -> Float {
+  let winding = disassembly.winding
+  mix(
+    resting_depth(part, winding),
+    station(part, winding) *. gap,
+    removed(part, disassembly),
+  )
 }
 
 /// The stem is the only part that is pulled out sideways.
-pub fn sideways(part: Part, progress: Float) -> Float {
+pub fn sideways(part: Part, disassembly: Disassembly) -> Float {
   case part {
-    Stem -> 75.0 *. removed(Stem, progress)
+    Stem -> 75.0 *. removed(Stem, disassembly)
     _ -> 0.0
   }
 }
 
 /// The extent of the watch in depth, from its back to its front. `amount` runs
 /// from 0, assembled, to 1, fully separated.
-pub fn length(amount: Float) -> Float {
-  let assembled = resting_depth(Crystal) -. resting_depth(CaseBack)
-  let separated = { station(Crystal) -. station(CaseBack) } *. gap
+pub fn length(winding: Winding, amount: Float) -> Float {
+  let assembled =
+    resting_depth(Crystal, winding) -. resting_depth(CaseBack, winding)
+  let separated =
+    { station(Crystal, winding) -. station(CaseBack, winding) } *. gap
   mix(assembled, separated, amount)
 }
 
-pub fn middle(amount: Float) -> Float {
-  let assembled = resting_depth(Crystal) +. resting_depth(CaseBack)
-  let separated = { station(Crystal) +. station(CaseBack) } *. gap
+pub fn middle(winding: Winding, amount: Float) -> Float {
+  let assembled =
+    resting_depth(Crystal, winding) +. resting_depth(CaseBack, winding)
+  let separated =
+    { station(Crystal, winding) +. station(CaseBack, winding) } *. gap
   mix(assembled, separated, amount) /. 2.0
 }

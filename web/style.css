@@ -1,0 +1,485 @@
+@font-face {
+  font-family: "National Park";
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("fonts/national-park-latin.woff2") format("woff2");
+}
+
+:root {
+  color-scheme: dark;
+  --sheet: #143c78;
+  --sheet-deep: #0f3066;
+  --grid: rgb(190 215 255 / 0.09);
+  --line: #eaf1fb;
+  --line-soft: #b4cbec;
+  --pencil: #ffd766;
+  --control: #21477f;
+  --control-hover: #2e538a;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+::selection {
+  background: var(--pencil);
+  color: var(--sheet-deep);
+}
+
+body {
+  margin: 0;
+  padding: 14px;
+  color: var(--line);
+  font: 400 1rem/1.5 "National Park", sans-serif;
+  background-color: var(--sheet);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.sheet {
+  max-width: 1500px;
+  margin: 0 auto;
+}
+
+h1,
+h2,
+p,
+ol {
+  margin: 0;
+  padding: 0;
+}
+
+/* The title is kept for screen readers and search engines. */
+h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+h2 {
+  margin-bottom: 8px;
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.stage {
+  display: block;
+  width: 100%;
+  max-height: 60vh;
+  user-select: none;
+  touch-action: none;
+  cursor: grab;
+  outline: 2px solid var(--pencil);
+}
+
+.stage:active,
+.stage:active * {
+  cursor: grabbing;
+}
+
+.stage * {
+  vector-effect: non-scaling-stroke;
+}
+
+.part {
+  cursor: pointer;
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+}
+
+.body {
+  fill: var(--sheet);
+  fill-opacity: 0.86;
+}
+
+.in-place .body {
+  fill-opacity: 0.3;
+}
+
+.in-place .glare {
+  display: none;
+}
+
+.ring {
+  fill-rule: evenodd;
+}
+
+.glass {
+  fill: var(--line);
+  fill-opacity: 0.05;
+}
+
+.side {
+  stroke: none;
+}
+
+.solid {
+  fill: var(--line);
+}
+
+.fine {
+  stroke-width: 0.7;
+}
+
+.hidden {
+  stroke-width: 0.8;
+  stroke-dasharray: 5 4;
+}
+
+.numeral {
+  fill: var(--line);
+  stroke: none;
+  font-size: 21px;
+  font-weight: 500;
+}
+
+.part:hover,
+.part.selected {
+  stroke: var(--pencil);
+}
+
+.part.selected .solid,
+.part.selected .numeral {
+  fill: var(--pencil);
+}
+
+.axis {
+  fill: none;
+  stroke: var(--line-soft);
+  stroke-width: 0.8;
+  stroke-dasharray: 18 5 3 5;
+}
+
+.balloon {
+  cursor: pointer;
+}
+
+.balloon .leader {
+  stroke: var(--line-soft);
+  stroke-width: 0.8;
+}
+
+.balloon .leader-end {
+  fill: var(--line);
+}
+
+.zoomed .leader-end {
+  display: none;
+}
+
+.balloon .ring {
+  fill: var(--sheet);
+  stroke: var(--line);
+  stroke-width: 1.2;
+}
+
+.balloon text {
+  fill: var(--line);
+  font-weight: 600;
+}
+
+.balloon.selected .ring,
+.balloon.selected .leader-end {
+  fill: var(--pencil);
+  stroke: var(--pencil);
+}
+
+.balloon.selected .leader {
+  stroke: var(--pencil);
+}
+
+.balloon.selected text {
+  fill: var(--sheet-deep);
+}
+
+.drawing {
+  position: relative;
+  margin: 2px 20px 8px;
+}
+
+.view-buttons {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+}
+
+.view-buttons button {
+  display: grid;
+  place-items: center;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 12px;
+}
+
+.view-buttons button:disabled {
+  opacity: 1;
+  color: rgb(234 241 251 / 0.45);
+}
+
+.view-buttons svg {
+  width: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: var(--control);
+  border: 0;
+  border-radius: 4px;
+  padding: 8px 14px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled, [aria-pressed="true"]) {
+  background: var(--control-hover);
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+button[aria-pressed="true"] {
+  background: var(--line);
+  color: var(--sheet-deep);
+  font-weight: 600;
+}
+
+:focus-visible {
+  outline: 2px solid var(--pencil);
+  outline-offset: 2px;
+}
+
+.stage:focus-visible {
+  outline-width: 3px;
+  outline-offset: 0;
+}
+
+.controls {
+  display: grid;
+  grid-template-columns: auto minmax(180px, 1fr) auto auto;
+  gap: 12px 28px;
+  align-items: center;
+  padding: 12px 20px;
+}
+
+.buttons,
+.speeds,
+.view-buttons {
+  display: flex;
+  gap: 6px;
+}
+
+.train-only {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  cursor: pointer;
+}
+
+.train-only input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  appearance: none;
+  border: 1px solid var(--line-soft);
+  cursor: pointer;
+}
+
+.train-only input:checked {
+  background: var(--line);
+  box-shadow: inset 0 0 0 3px var(--sheet);
+}
+
+.slider {
+  display: grid;
+  gap: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+input[type="range"] {
+  appearance: none;
+  width: 100%;
+  height: 24px;
+  margin: 0;
+  background: linear-gradient(var(--line-soft), var(--line-soft)) center / 100% 1px
+    no-repeat;
+  cursor: grab;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 24px;
+  border: 2px solid var(--line);
+  background: var(--sheet);
+}
+
+input[type="range"]::-moz-range-thumb {
+  width: 10px;
+  height: 20px;
+  border: 2px solid var(--line);
+  border-radius: 0;
+  background: var(--sheet);
+}
+
+.notes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.notes > * {
+  padding: 16px 20px;
+}
+
+.parts ol {
+  columns: 2;
+  column-gap: 16px;
+  list-style: none;
+}
+
+.parts button:not([aria-pressed="true"], :hover) {
+  background: none;
+}
+
+.parts button {
+  display: flex;
+  gap: 10px;
+  white-space: normal;
+  width: 100%;
+  padding: 3px 8px;
+  text-align: left;
+}
+
+.number {
+  min-width: 1.4em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.description {
+  min-height: 15rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .words {
+    animation: appear 0.35s ease-out;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.description p {
+  max-width: 62ch;
+}
+
+.description p + p {
+  margin-top: 10px;
+}
+
+@media (max-width: 1180px) {
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+
+  .slider {
+    flex-basis: 100%;
+    order: -1;
+  }
+}
+
+/* On a phone held sideways, the drawing and controls fill the first screen. */
+@media (max-height: 500px) and (min-width: 761px) {
+  .stage {
+    height: calc(100svh - 150px);
+    min-height: 200px;
+    max-height: none;
+  }
+
+  .controls {
+    gap: 4px 12px;
+    padding-block: 4px 8px;
+    font-size: 0.8125rem;
+  }
+
+  .controls button {
+    min-height: 40px;
+    padding: 4px 9px;
+  }
+}
+
+/* On a phone held upright, the controls stay in view while the notes scroll. */
+@media (max-width: 760px) {
+  body {
+    padding: 8px;
+  }
+
+  .drawing {
+    margin-inline: 12px;
+  }
+
+  .stage {
+    height: calc(100svh - 224px);
+    min-height: 300px;
+    max-height: none;
+  }
+
+  .controls {
+    position: sticky;
+    bottom: 0;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 8px;
+    padding: 8px 12px 12px;
+    background: var(--sheet);
+  }
+
+  .buttons button,
+  .speeds button {
+    flex: 1 1 auto;
+    min-height: 40px;
+    padding: 4px;
+    font-size: clamp(0.75rem, 3.5vw, 0.875rem);
+    line-height: 1.15;
+    white-space: normal;
+  }
+
+  .slider {
+    flex-basis: auto;
+  }
+
+  .train-only {
+    min-height: 28px;
+  }
+
+  .notes {
+    grid-template-columns: 1fr;
+  }
+
+  .description {
+    grid-row: 1;
+    min-height: 0;
+  }
+
+  .parts button {
+    padding-block: 9px;
+  }
+}

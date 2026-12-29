@@ -1,0 +1,13 @@
+name = "mechanical_watch"
+version = "1.0.0"
+target = "javascript"
+description = "An interactive exploded drawing of a mechanical watch"
+licences = ["MIT"]
+repository = { type = "github", user = "Joe-Speed", repo = "mechanical-watch" }
+
+[dependencies]
+gleam_stdlib = ">= 1.0.0 and < 2.0.0"
+lustre = ">= 5.8.0 and < 6.0.0"
+
+[dev_dependencies]
+gleeunit = ">= 1.0.0 and < 2.0.0"

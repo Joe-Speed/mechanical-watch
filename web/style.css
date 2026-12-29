@@ -74,6 +74,7 @@ h2 {
   touch-action: none;
   cursor: grab;
   outline: 2px solid var(--pencil);
+  border-radius: 6px;
 }
 
 .stage:active,
@@ -392,6 +393,31 @@ input[type="range"]::-moz-range-thumb {
   margin-top: 10px;
 }
 
+footer {
+  padding: 4px 20px 16px;
+  text-align: right;
+}
+
+footer a {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 0;
+  color: var(--line-soft);
+  font-size: 0.875rem;
+  text-decoration: none;
+}
+
+footer a:hover {
+  color: var(--line);
+  text-decoration: underline;
+}
+
+footer svg {
+  width: 18px;
+  fill: currentColor;
+}
+
 @media (max-width: 1180px) {
   .controls {
     display: flex;
@@ -425,7 +451,8 @@ input[type="range"]::-moz-range-thumb {
   }
 }
 
-/* On a phone held upright, the controls stay in view while the notes scroll. */
+/* On a phone held upright, the controls stay on screen even if it is too short
+   for the whole drawing. */
 @media (max-width: 760px) {
   body {
     padding: 8px;

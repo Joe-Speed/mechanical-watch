@@ -16,6 +16,7 @@ import maths/projection.{type Format, Tall, Wide}
 import maths/rotation.{type Rotation}
 import maths/viewport.{type Viewport}
 import page/controls
+import page/footer
 import page/notes
 import page/view_buttons
 import watch/clock.{type Speed, Paused, RealTime}
@@ -316,5 +317,6 @@ fn view(model: Model) -> Element(Message) {
     ]),
     controls.view(model.progress, model.speed, model.train_only, events),
     notes.view(model.selected, PartSelected),
+    footer.view(),
   ])
 }

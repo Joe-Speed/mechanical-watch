@@ -35,7 +35,7 @@ gleam test    # run the tests
 | `src/watch` | The parts, their descriptions, the gear train and the time |
 | `src/maths` | Geometry, rotation, projection and zooming |
 | `src/drawing` | The drawing of each part and of the complete watch |
-| `src/page` | The controls and the notes |
+| `src/page` | The controls, the notes and the footer |
 | `src/browser` | Gestures and the browser window |
 
 ## Accuracy

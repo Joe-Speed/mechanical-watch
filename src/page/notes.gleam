@@ -1,7 +1,8 @@
 import gleam/int
 import gleam/list
 import gleam/option.{type Option, None, Some}
-import lustre/attribute.{attribute, class}
+import gleam/string
+import lustre/attribute.{type Attribute, attribute, class}
 import lustre/element.{type Element, text}
 import lustre/element/html
 import lustre/element/keyed
@@ -25,7 +26,7 @@ fn parts_list(
   selected: Option(Part),
   on_select: fn(Part) -> message,
 ) -> Element(message) {
-  html.section([class("parts")], [
+  fading([class("parts")], string.inspect(winding), [
     html.h2([], [text("Parts in order of removal")]),
     html.ol(
       [],
@@ -66,17 +67,25 @@ fn description(winding: Winding, selected: Option(Part)) -> Element(message) {
       "Drag the drawing to turn the watch, and pinch to enlarge it. Select a part in the drawing or in the list to read its description.",
     ])
   }
-  let words =
-    html.div([class("words")], [
+  fading(
+    [class("description"), attribute("aria-live", "polite")],
+    string.concat(paragraphs),
+    [
       html.h2([], [text(heading)]),
       ..list.map(paragraphs, fn(paragraph) { html.p([], [text(paragraph)]) })
-    ])
-  // The key makes a new element for each part, which restarts the fade.
-  keyed.element(
-    "section",
-    [class("description"), attribute("aria-live", "polite")],
-    [#(heading, words)],
+    ],
   )
+}
+
+/// A new key makes a new element, which restarts the fade.
+fn fading(
+  attributes: List(Attribute(message)),
+  key: String,
+  content: List(Element(message)),
+) -> Element(message) {
+  keyed.element("section", attributes, [
+    #(key, html.div([class("words")], content)),
+  ])
 }
 
 fn winding_method(winding: Winding) -> String {

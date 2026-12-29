@@ -13,7 +13,7 @@ import lustre/attribute.{class}
 import lustre/effect.{type Effect}
 import lustre/element.{type Element, text}
 import lustre/element/html
-import maths/geometry.{type Point, Point, smooth}
+import maths/geometry.{type Point, Point, mix, smooth}
 import maths/projection.{type Format, Tall, Wide}
 import maths/rotation.{type Rotation}
 import maths/viewport.{type Viewport}
@@ -25,7 +25,10 @@ import watch/clock.{type Speed, Paused, RealTime}
 import watch/parts.{type Part, type Winding, Manual}
 import watch/train
 
-const steps_per_second = 1.8
+/// A long journey takes less time for each step than a short one.
+const seconds_to_start = 0.35
+
+const seconds_per_step = 0.2
 
 /// How far the watch turns, in radians, for each pixel of a drag.
 const turn_per_pixel = 0.008
@@ -36,14 +39,14 @@ const return_time = 0.7
 /// A tab that was in the background reports one very long frame.
 const longest_frame = 0.1
 
-/// `progress` counts the steps of disassembly completed, and `destination` is
-/// where the animation is heading. `seconds` is the time shown by the hands,
+/// `progress` counts the steps of disassembly completed, and `journey` is
+/// the animation towards another step. `seconds` is the time shown by the hands,
 /// and `turned` is how far the reader has turned the watch.
 pub type Model {
   Model(
     winding: Winding,
     progress: Float,
-    destination: Option(Float),
+    journey: Option(Journey),
     speed: Speed,
     seconds: Float,
     train_only: Bool,
@@ -55,6 +58,11 @@ pub type Model {
     last_frame: Float,
     reduced_motion: Bool,
   )
+}
+
+/// `done` runs from 0 to 1 as the disassembly moves between two steps.
+pub type Journey {
+  Journey(from: Float, to: Float, done: Float)
 }
 
 /// The view that a reset started from, and how much of the way back is done,
@@ -91,7 +99,7 @@ fn init(_: Nil) -> #(Model, Effect(Message)) {
     Model(
       winding: Manual,
       progress: 0.0,
-      destination: None,
+      journey: None,
       speed: case reduced_motion {
         True -> Paused
         False -> RealTime
@@ -156,7 +164,7 @@ fn respond(model: Model, message: Message) -> Model {
         ..model,
         progress: parse_progress(value, model.winding)
           |> result.unwrap(model.progress),
-        destination: None,
+        journey: None,
       )
     TravelRequested(step) -> travel(model, step)
     WindingChosen(winding) if winding == model.winding -> model
@@ -231,7 +239,7 @@ fn change_winding(model: Model, winding: Winding) -> Model {
     ..model,
     winding:,
     progress: parts.convert_progress(model.progress, winding),
-    destination: None,
+    journey: None,
     selected: option.then(model.selected, fn(part) {
       case is_present(part) {
         True -> Some(part)
@@ -264,16 +272,18 @@ fn within_steps(step: Float, winding: Winding) -> Float {
 fn travel(model: Model, step: Float) -> Model {
   let step = within_steps(step, model.winding)
   case model.reduced_motion {
-    True -> Model(..model, progress: step, destination: None)
-    False -> Model(..model, destination: Some(step))
+    True -> Model(..model, progress: step, journey: None)
+    False -> Model(..model, journey: Some(Journey(model.progress, step, 0.0)))
   }
 }
 
 fn advance(model: Model, stamp: Float, local_time: Float) -> Model {
   let elapsed =
     float.clamp(stamp -. model.last_frame, min: 0.0, max: longest_frame)
-  let #(progress, destination) =
-    approach(model.progress, model.destination, elapsed *. steps_per_second)
+  let #(progress, journey) = case model.journey {
+    Some(journey) -> continue(journey, elapsed)
+    None -> #(model.progress, None)
+  }
   let model = case model.returning {
     Some(start) -> return(model, start, start.done +. elapsed /. return_time)
     None -> model
@@ -283,28 +293,19 @@ fn advance(model: Model, stamp: Float, local_time: Float) -> Model {
     last_frame: stamp,
     seconds: clock.advance(model.seconds, model.speed, elapsed, local_time),
     progress:,
-    destination:,
+    journey:,
   )
 }
 
-/// Moves towards the destination by at most `distance`, and clears the
-/// destination on arrival.
-pub fn approach(
-  progress: Float,
-  destination: Option(Float),
-  distance: Float,
-) -> #(Float, Option(Float)) {
-  case destination {
-    None -> #(progress, None)
-    Some(end) if end -. progress >. distance -> #(
-      progress +. distance,
-      destination,
-    )
-    Some(end) if progress -. end >. distance -> #(
-      progress -. distance,
-      destination,
-    )
-    Some(end) -> #(end, None)
+/// The movement starts and ends gently.
+pub fn continue(journey: Journey, elapsed: Float) -> #(Float, Option(Journey)) {
+  let Journey(from:, to:, done:) = journey
+  let duration =
+    seconds_to_start +. seconds_per_step *. float.absolute_value(to -. from)
+  let done = done +. elapsed /. duration
+  case done >=. 1.0 {
+    True -> #(to, None)
+    False -> #(mix(from, to, smooth(done)), Some(Journey(from:, to:, done:)))
   }
 }
 

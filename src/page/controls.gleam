@@ -27,13 +27,13 @@ pub fn view(
   html.section([class("controls"), attribute.aria_label("Controls")], [
     html.div([class("buttons")], [
       button("Assemble", progress <=. 0.0, events.on_travel(0.0)),
+      button("Disassemble", progress >=. last, events.on_travel(last)),
       button("Previous step", progress <=. 0.0, {
         events.on_travel(float.ceiling(progress) -. 1.0)
       }),
       button("Next step", progress >=. last, {
         events.on_travel(float.floor(progress) +. 1.0)
       }),
-      button("Disassemble", progress >=. last, events.on_travel(last)),
     ]),
     html.label([class("slider")], [
       html.span([], [text(status(progress, winding))]),
